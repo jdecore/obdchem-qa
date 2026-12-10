@@ -21,6 +21,6 @@ test.describe('OBDChemQA E2E Suite', () => {
     await expect(page.getByRole('heading', { name: /Bogotá/i })).toBeVisible();
 
     await page.getByRole('button', { name: /Guardar auditoría local/i }).click();
-    await expect(page.getByText(/OBD-/)).toBeVisible();
+    await expect(page.getByTestId('audit-row').first()).toBeVisible();
   });
 });

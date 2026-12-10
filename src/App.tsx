@@ -79,6 +79,9 @@ export default function App() {
             <a href="#tramas" className="hover:text-white">
               Tramas DTC
             </a>
+            <a href="#casos-qa" className="hover:text-white">
+              Casos &amp; Bugs
+            </a>
             <a href="#auditorias" className="hover:text-white">
               Auditorías
             </a>
@@ -253,6 +256,114 @@ export default function App() {
           </div>
         </section>
 
+        <section id="casos-qa" className="border-t border-white/15 bg-[#050506]">
+          <div className="mx-auto max-w-6xl px-6 py-14">
+            <div className="flex flex-wrap items-baseline justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-semibold tracking-tight text-white">
+                  Suite de QA Manual &amp; Reportes de Bugs
+                </h2>
+                <p className="mt-1 text-sm text-zinc-400">
+                  Casos diseñados con partición de equivalencia, valores límite y reglas OBD-II. Haz clic en
+                  “Ejecutar” para validar el escenario en vivo.
+                </p>
+              </div>
+              <span className="font-mono-tabular text-xs text-zinc-400">
+                Vitest (5 unit) · Playwright (3 E2E) · GitHub Actions CI
+              </span>
+            </div>
+
+            <div className="mt-6 overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-white/20 text-xs text-zinc-400">
+                    <th className="py-2.5 pr-4 font-medium">Caso</th>
+                    <th className="py-2.5 pr-4 font-medium">Técnica QA</th>
+                    <th className="py-2.5 pr-4 font-medium">Escenario OBD-II</th>
+                    <th className="py-2.5 pr-4 font-medium">Resultado Esperado</th>
+                    <th className="py-2.5 font-medium">Acción</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/10">
+                  {[
+                    {
+                      id: 'TC-01',
+                      tech: 'Partición válida',
+                      cityId: 'quito' as AltitudeCity,
+                      fault: 'nominal' as ObdFaultMode,
+                      expected: 'Estado PASS · 0/12 fallos · DTC NONE',
+                    },
+                    {
+                      id: 'TC-02',
+                      tech: 'Regla química O₂',
+                      cityId: 'quito' as AltitudeCity,
+                      fault: 'cat_degradation' as ObdFaultMode,
+                      expected: 'Regla OBD-04 · DTC P0420 · Estado FAIL',
+                    },
+                    {
+                      id: 'TC-03',
+                      tech: 'Valor límite (λ)',
+                      cityId: 'bogota' as AltitudeCity,
+                      fault: 'lean_mixture' as ObdFaultMode,
+                      expected: 'Regla OBD-03 · λ > 1.12 / STFT > 18% · P0171',
+                    },
+                    {
+                      id: 'TC-04',
+                      tech: 'Valor nulo (ECU)',
+                      cityId: 'quito' as AltitudeCity,
+                      fault: 'obd_timeout' as ObdFaultMode,
+                      expected: 'Regla OBD-01 · DTC U0100 · Tramas NULL',
+                    },
+                  ].map((tc) => (
+                    <tr key={tc.id}>
+                      <td className="font-mono-tabular py-2.5 pr-4 text-white">{tc.id}</td>
+                      <td className="py-2.5 pr-4 text-zinc-300">{tc.tech}</td>
+                      <td className="py-2.5 pr-4 text-zinc-400">{OBD_FAULTS[tc.fault].label}</td>
+                      <td className="font-mono-tabular py-2.5 pr-4 text-xs text-zinc-300">{tc.expected}</td>
+                      <td className="py-2.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCity(tc.cityId);
+                            setFaultMode(tc.fault);
+                          }}
+                          className="border border-white/25 px-3 py-1 text-xs font-medium text-white hover:border-white"
+                        >
+                          Ejecutar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-10 border-t border-white/15 pt-8">
+              <h3 className="text-base font-semibold text-white">Bug Report Documentado (Ejemplo Estándar)</h3>
+              <div className="mt-3 grid grid-cols-1 gap-4 text-sm text-zinc-400 md:grid-cols-3">
+                <div>
+                  <span className="font-mono-tabular text-xs text-red-400">BUG-OBD-002 · Severidad Alta</span>
+                  <p className="mt-1 text-zinc-200">
+                    Sensor O₂ post-catalizador replica oscilación pre-catalizador sin alerta preventiva.
+                  </p>
+                </div>
+                <div>
+                  <span className="text-xs text-zinc-500">Pasos para reproducir</span>
+                  <p className="mt-1">
+                    1. Seleccionar Quito (72.1 kPa). 2. Activar “Degradación de catalizador”. 3. Revisar desde 09:20.
+                  </p>
+                </div>
+                <div>
+                  <span className="text-xs text-zinc-500">Esperado vs. Actual</span>
+                  <p className="mt-1">
+                    Esperado: O₂ post estable ~0.68V. Actual: cae a 0.26V y dispara DTC P0420 / regla OBD-04 (FAIL).
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section id="auditorias" className="border-t border-white/15">
           <div className="mx-auto max-w-6xl px-6 py-14">
             <h2 className="text-2xl font-semibold tracking-tight text-white">Historial de auditorías (localStorage)</h2>
@@ -275,7 +386,7 @@ export default function App() {
                   </thead>
                   <tbody className="divide-y divide-white/10">
                     {audits.map((a) => (
-                      <tr key={a.id}>
+                      <tr key={a.id} data-testid="audit-row">
                         <td className="font-mono-tabular py-2.5 pr-4 text-zinc-300">{a.id}</td>
                         <td className="font-mono-tabular py-2.5 pr-4 text-zinc-400">{a.createdAt}</td>
                         <td className="py-2.5 pr-4">{ALTITUDE_CITIES[a.city].name}</td>
