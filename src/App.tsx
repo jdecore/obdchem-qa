@@ -57,12 +57,13 @@ export default function App() {
   const [copiedBug, setCopiedBug] = useState(false);
   const [viewMode, setViewMode] = useState<'human' | 'agent'>('human');
   const [copiedAgent, setCopiedAgent] = useState(false);
+  const [lastExecutedTc, setLastExecutedTc] = useState<string | null>(null);
 
   // Interactive Boundary Value Analysis (BVA) Sandbox state
   const [bvaRpm, setBvaRpm] = useState<number>(2400);
   const [bvaLambda, setBvaLambda] = useState<number>(1.13);
   const [bvaO2Post, setBvaO2Post] = useState<number>(0.68);
-  const [bvaStft, setBvaStft] = useState<number>(19.5);
+  const [bvaStft, setBvaStft] = useState<number>(12.0);
 
   const frames = useMemo(() => generateObdSeries(city, faultMode), [city, faultMode]);
   const summary = useMemo(() => summarizeObd(frames), [frames]);
@@ -234,9 +235,18 @@ export default function App() {
           </p>
         </section>
 
-        {/* ACTO 2: EL PROBLEMA (IZQUIERDA) + IMAGEN DEL PRODUCTO (DERECHA) */}
+        {/* ACTO 2: IMAGEN DEL PRODUCTO (IZQUIERDA) + EL PROBLEMA (DERECHA) */}
         <section className="bg-gutter px-6 py-16 sm:py-20">
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-2">
+            <div>
+              <img
+                src="/hero-motor.webp"
+                alt="Módulo OBD-II conectado a un convertidor catalítico con sensor de oxígeno"
+                width="960"
+                height="540"
+                className="w-full"
+              />
+            </div>
             <div>
               <h2 className="font-heavy-native text-4xl text-ink sm:text-5xl">
                 La altura cambia la química del motor.
@@ -251,15 +261,6 @@ export default function App() {
                 MotorQA simula fallos reales de combustión y comprueba que cada código DTC (P0420, P0171, U0100) se
                 dispare con precisión.
               </p>
-            </div>
-            <div>
-              <img
-                src="/hero-motor.webp"
-                alt="Módulo OBD-II conectado a un convertidor catalítico con sensor de oxígeno"
-                width="960"
-                height="540"
-                className="w-full"
-              />
             </div>
           </div>
         </section>
@@ -613,14 +614,30 @@ export default function App() {
                     onClick={() => {
                       setCity(tc.cityId);
                       setFaultMode(tc.fault);
+                      setLastExecutedTc(tc.id);
                     }}
                     className="shrink-0 rounded-full border border-ink-light px-4 py-1.5 text-base font-medium text-ink-light hover:bg-ink-light hover:text-tile-dark"
                   >
-                    Ejecutar
+                    {lastExecutedTc === tc.id ? 'Ejecutado' : 'Ejecutar'}
                   </button>
                 </div>
               ))}
             </div>
+            {lastExecutedTc && (
+              <div
+                role="status"
+                className="mt-6 border-l-4 border-brand-bright bg-gutter/10 px-4 py-3 text-base text-ink-light"
+              >
+                <strong className="font-mono-tabular text-brand-bright">{lastExecutedTc} EJECUTADO:</strong> Estado{' '}
+                <strong className={`font-mono-tabular ${statusClass(summary.overallStatus)}`}>
+                  {summary.overallStatus}
+                </strong>{' '}
+                ({summary.failed}/{summary.total} fallos en {profile.name}).{' '}
+                <a href="#simulador" className="underline">
+                  Ver detalle arriba ↑
+                </a>
+              </div>
+            )}
           </div>
 
           <div id="auditorias" className="flex flex-col justify-between bg-tile-light px-8 py-14 sm:px-12">
