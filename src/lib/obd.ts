@@ -113,13 +113,22 @@ export function validateObdFrame(
     };
   }
 
-  if (input.rpm < 0 || input.rpm > 9000 || input.lambda < 0.5 || input.lambda > 2.0) {
+  if (
+    input.rpm < 0 ||
+    input.rpm > 9000 ||
+    input.lambda < 0.5 ||
+    input.lambda > 2.0 ||
+    input.o2PreV < 0 ||
+    input.o2PreV > 1.2 ||
+    input.o2PostV < 0 ||
+    input.o2PostV > 1.2
+  ) {
     return {
       ...input,
       dtc: 'ERR-PHY',
       status: 'FAIL',
       ruleId: 'OBD-02',
-      diagnostic: 'Valor físicamente imposible en RPM o relación Lambda (λ).',
+      diagnostic: 'Valor físicamente imposible en RPM, Lambda (λ) o voltaje O₂ (0–1.2V).',
     };
   }
 

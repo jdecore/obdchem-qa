@@ -39,7 +39,7 @@ function formatObdBugMarkdown(f: ObdFrame, cityName: string, faultLabel: string)
     `- **Pasos para reproducir:**`,
     `  1. Seleccionar condición barométrica ${cityName}.`,
     `  2. Activar "${faultLabel}" en el QA Fault Injector.`,
-    `  3. Revisar trama OBD-II de las ${f.timestamp}.`,
+    `  3. ${f.timestamp === 'AHORA' ? 'Revisar la trama OBD-II en vivo (AHORA) del Sandbox BVA.' : `Revisar trama OBD-II de las ${f.timestamp}.`}`,
     `- **Esperado:** Combustión estequiométrica estable (λ ≈ 1.00) y DTC \`NONE\`.`,
     `- **Actual:** Regla \`${f.ruleId}\` disparó \`${f.status}\` con código \`${f.dtc}\`.`,
     `- **Payload JSON:**`,
@@ -313,6 +313,7 @@ export default function App() {
                       onClick={() => {
                         setFaultMode(mode);
                         setSelectedBug(null);
+                        setLastExecutedTc(null);
                       }}
                       aria-pressed={faultMode === mode}
                       className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
@@ -511,7 +512,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => setSelectedBug(f)}
-                            className="shrink-0 rounded-full border border-fail px-3 py-1 text-sm font-semibold text-fail hover:bg-fail hover:text-gutter"
+                            className="shrink-0 whitespace-nowrap rounded-full border border-fail px-3 py-1 text-sm font-semibold text-fail hover:bg-fail hover:text-gutter"
                           >
                             Reportar Bug
                           </button>
