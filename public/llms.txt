@@ -1,0 +1,14 @@
+# MotorQA
+
+> Plataforma frontend-only de QA para telemetría vehicular OBD-II y química de combustión en altura (Quito 2,850 m y Bogotá 2,640 m).
+
+## Capacidades
+- Validación de relación estequiométrica Lambda (λ / AFR 14.7:1), sensores O2 pre/post-catalizador, STFT y códigos DTC (`P0420`, `P0171`, `U0100`, `ERR-PHY`).
+- Sandbox interactivo de Valores Límite (BVA) conectado en tiempo real a la gráfica y a la matriz OBD-II (`AHORA`).
+- Generador de Bug Reports en formato Markdown/Jira con payload JSON.
+- Suite automatizada: Vitest (5 unit tests), Playwright (3 E2E tests) y GitHub Actions CI.
+
+## Enlaces
+- Web en vivo: https://obdchem-qa.vercel.app/
+- Repositorio: https://github.com/jdecore/obdchem-qa
+- Plan de QA Manual: https://github.com/jdecore/obdchem-qa/blob/main/docs/qa/QA_PLAN.md

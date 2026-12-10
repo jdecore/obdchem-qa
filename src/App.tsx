@@ -55,6 +55,8 @@ export default function App() {
   const [audits, setAudits] = useState<SavedObdAudit[]>(() => loadAudits());
   const [selectedBug, setSelectedBug] = useState<ObdFrame | null>(null);
   const [copiedBug, setCopiedBug] = useState(false);
+  const [viewMode, setViewMode] = useState<'human' | 'agent'>('human');
+  const [copiedAgent, setCopiedAgent] = useState(false);
 
   // Interactive Boundary Value Analysis (BVA) Sandbox state
   const [bvaRpm, setBvaRpm] = useState<number>(2400);
@@ -114,6 +116,86 @@ export default function App() {
     );
     setCopiedBug(true);
     setTimeout(() => setCopiedBug(false), 2000);
+  }
+
+  const agentMarkdown = useMemo(
+    () =>
+      [
+        '---',
+        'title: "MotorQA | Validación OBD-II y Química de Combustión"',
+        'url: https://obdchem-qa.vercel.app/',
+        'format: agent view (live OBD-II telemetry & QA state as Markdown)',
+        `city: ${profile.name} (${profile.elevationM} m · ${profile.baroKpa} kPa)`,
+        `fault_scenario: ${faultMode}`,
+        '---',
+        '',
+        '# MotorQA — Sin datos OBD-II limpios, el motor engaña.',
+        '',
+        `## Estado Global ECU: ${summary.overallStatus} (${summary.reliabilityPct}% confiabilidad · ${summary.failed}/${summary.total} fallos · CO2 promedio ${summary.avgCo2Gkm} g/km)`,
+        '',
+        '## Lectura en Vivo (Sandbox BVA · AHORA)',
+        `- RPM: ${bvaResult.rpm} | Lambda: ${bvaResult.lambda} | AFR: ${bvaResult.afr} | O2 Post-Cat: ${bvaResult.o2PostV}V | STFT: ${bvaResult.stftPct}%`,
+        `- Veredicto: **${bvaResult.status}** · DTC **${bvaResult.dtc}** (${bvaResult.ruleId}) — ${bvaResult.diagnostic}`,
+        '',
+        '## Reglas OBD-II Activas',
+        '- OBD-01 (U0100): Pérdida de comunicación con ECU (tramas NULL)',
+        '- OBD-02 (ERR-PHY): Valores físicamente imposibles (RPM < 0 o Lambda fuera de rango)',
+        '- OBD-03 (P0171): Mezcla pobre crítica (Lambda > 1.12 o STFT > 18%)',
+        '- OBD-04 (P0420): Degradación de convertidor catalítico (O2 post replica O2 pre)',
+        '',
+        '## Enlaces para Agentes',
+        '- llms.txt: https://obdchem-qa.vercel.app/llms.txt',
+        '- GitHub: https://github.com/jdecore/obdchem-qa',
+        '- CI: https://github.com/jdecore/obdchem-qa/actions',
+      ].join('\n'),
+    [profile, faultMode, summary, bvaResult]
+  );
+
+  if (viewMode === 'agent') {
+    return (
+      <div className="min-h-screen bg-tile-dark px-6 py-12 text-ink-light">
+        <div className="mx-auto max-w-4xl">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line-dark pb-6">
+            <div>
+              <h1 className="text-2xl font-bold text-ink-light">MotorQA — Agent View</h1>
+              <p className="mt-1 text-base text-ink-light-muted">
+                Vista estructurada en Markdown en tiempo real para agentes de IA y WebMCP.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(agentMarkdown);
+                setCopiedAgent(true);
+                setTimeout(() => setCopiedAgent(false), 2000);
+              }}
+              className="rounded-full bg-brand px-5 py-2 text-base font-semibold text-gutter hover:bg-brand-hover"
+            >
+              {copiedAgent ? 'Copiado' : 'Copiar Markdown'}
+            </button>
+          </div>
+          <pre className="font-mono-tabular mt-6 overflow-x-auto whitespace-pre-wrap text-sm leading-relaxed text-ink-light-muted">
+            {agentMarkdown}
+          </pre>
+        </div>
+        <div className="fixed right-5 bottom-5 z-50 flex rounded-full border border-line-dark bg-tile-dark p-1 shadow-lg">
+          <button
+            type="button"
+            onClick={() => setViewMode('human')}
+            className="rounded-full px-4 py-1.5 text-sm font-semibold text-ink-light-muted hover:text-ink-light"
+          >
+            HUMAN
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('agent')}
+            className="rounded-full bg-ink-light px-4 py-1.5 text-sm font-semibold text-tile-dark"
+          >
+            AGENT
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -619,6 +701,22 @@ export default function App() {
           </div>
         </footer>
       </main>
+      <div className="fixed right-5 bottom-5 z-50 flex rounded-full border border-line-light bg-gutter p-1 shadow-md">
+        <button
+          type="button"
+          onClick={() => setViewMode('human')}
+          className="rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-gutter"
+        >
+          HUMAN
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('agent')}
+          className="rounded-full px-4 py-1.5 text-sm font-semibold text-ink-muted hover:text-ink"
+        >
+          AGENT
+        </button>
+      </div>
     </div>
   );
 }
