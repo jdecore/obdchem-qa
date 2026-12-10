@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('OBDChemQA E2E Suite', () => {
   test('renders nominal Quito telemetry with PASS status', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /QA de telemetría OBD-II/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Sin datos OBD-II limpios/i })).toBeVisible();
     await expect(page.getByTestId('obd-overall-status')).toHaveText('PASS');
     await expect(page.getByTestId('obd-failed-count')).toHaveText('0 / 12');
   });

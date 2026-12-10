@@ -27,21 +27,22 @@ export function CombustionChart({ frames }: CombustionChartProps) {
       backgroundColor: 'transparent',
       tooltip: {
         trigger: 'axis',
-        backgroundColor: '#111113',
-        borderColor: 'rgba(255,255,255,0.16)',
-        textStyle: { color: '#F5F5F7', fontFamily: 'IBM Plex Mono, monospace', fontSize: 12 },
+        backgroundColor: '#121212',
+        borderColor: '#121212',
+        textStyle: { color: '#F7F5F0', fontFamily: 'IBM Plex Mono, monospace', fontSize: 13 },
       },
       legend: {
-        top: 0,
-        right: 0,
-        textStyle: { color: '#A1A1AA', fontFamily: 'IBM Plex Sans, sans-serif', fontSize: 12 },
+        bottom: 0,
+        left: 'center',
+        itemGap: 24,
+        textStyle: { color: '#121212', fontFamily: 'IBM Plex Sans, sans-serif', fontSize: 13 },
       },
-      grid: { left: 48, right: 56, top: 36, bottom: 28 },
+      grid: { left: 64, right: 72, top: 36, bottom: 56 },
       xAxis: {
         type: 'category',
         data: frames.map((f) => f.timestamp),
-        axisLine: { lineStyle: { color: 'rgba(255,255,255,0.16)' } },
-        axisLabel: { color: '#A1A1AA', fontFamily: 'IBM Plex Mono, monospace', fontSize: 11 },
+        axisLine: { lineStyle: { color: '#121212' } },
+        axisLabel: { color: '#454545', fontFamily: 'IBM Plex Mono, monospace', fontSize: 12 },
       },
       yAxis: [
         {
@@ -49,18 +50,20 @@ export function CombustionChart({ frames }: CombustionChartProps) {
           name: 'Lambda (λ)',
           min: 0.7,
           max: 1.3,
-          nameTextStyle: { color: '#A1A1AA', fontSize: 11 },
-          splitLine: { lineStyle: { color: 'rgba(255,255,255,0.08)' } },
-          axisLabel: { color: '#A1A1AA', fontFamily: 'IBM Plex Mono, monospace', fontSize: 11 },
+          nameGap: 14,
+          nameTextStyle: { color: '#121212', fontSize: 12, fontWeight: 600 },
+          splitLine: { lineStyle: { color: '#D4D0C7' } },
+          axisLabel: { color: '#454545', fontFamily: 'IBM Plex Mono, monospace', fontSize: 12 },
         },
         {
           type: 'value',
           name: 'O₂ (V)',
           min: 0,
           max: 1,
-          nameTextStyle: { color: '#A1A1AA', fontSize: 11 },
+          nameGap: 14,
+          nameTextStyle: { color: '#121212', fontSize: 12, fontWeight: 600 },
           splitLine: { show: false },
-          axisLabel: { color: '#A1A1AA', fontFamily: 'IBM Plex Mono, monospace', fontSize: 11 },
+          axisLabel: { color: '#454545', fontFamily: 'IBM Plex Mono, monospace', fontSize: 12 },
         },
       ],
       series: [
@@ -70,14 +73,20 @@ export function CombustionChart({ frames }: CombustionChartProps) {
           yAxisIndex: 0,
           data: frames.map((f) => f.lambda),
           smooth: false,
-          symbolSize: 6,
-          lineStyle: { color: '#0071E3', width: 2 },
-          itemStyle: { color: '#0071E3' },
+          symbolSize: 7,
+          lineStyle: { color: '#121212', width: 2.5 },
+          itemStyle: { color: '#121212' },
           markLine: {
             silent: true,
             symbol: 'none',
-            lineStyle: { color: '#EF4444', type: 'dashed', width: 1 },
-            label: { color: '#EF4444', formatter: 'Límite P0171 (λ=1.12)', fontSize: 11 },
+            lineStyle: { color: '#B91C1C', type: 'dashed', width: 1.5 },
+            label: {
+              color: '#B91C1C',
+              position: 'insideEndTop',
+              formatter: 'Límite P0171 (λ=1.12)',
+              fontSize: 12,
+              fontWeight: 600,
+            },
             data: [{ yAxis: 1.12 }],
           },
         },
@@ -87,9 +96,9 @@ export function CombustionChart({ frames }: CombustionChartProps) {
           yAxisIndex: 1,
           data: frames.map((f) => f.o2PreV),
           smooth: false,
-          symbolSize: 5,
-          lineStyle: { color: '#F5F5F7', width: 1.75 },
-          itemStyle: { color: '#F5F5F7' },
+          symbolSize: 6,
+          lineStyle: { color: '#1D4ED8', width: 2 },
+          itemStyle: { color: '#1D4ED8' },
         },
         {
           name: 'O₂ Post-Cat (V)',
@@ -97,9 +106,9 @@ export function CombustionChart({ frames }: CombustionChartProps) {
           yAxisIndex: 1,
           data: frames.map((f) => f.o2PostV),
           smooth: false,
-          symbolSize: 5,
-          lineStyle: { color: '#10B981', width: 1.75, type: 'dotted' },
-          itemStyle: { color: '#10B981' },
+          symbolSize: 6,
+          lineStyle: { color: '#15803D', width: 2, type: 'dotted' },
+          itemStyle: { color: '#15803D' },
         },
       ],
     });
@@ -112,5 +121,5 @@ export function CombustionChart({ frames }: CombustionChartProps) {
     };
   }, [frames]);
 
-  return <div ref={containerRef} className="h-[320px] w-full" aria-label="Gráfica Lambda y sensores O2" />;
+  return <div ref={containerRef} className="h-[340px] w-full" aria-label="Gráfica Lambda y sensores O2" />;
 }

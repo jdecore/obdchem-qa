@@ -24,9 +24,9 @@ function loadAudits(): SavedObdAudit[] {
 }
 
 function statusClass(status: QAStatus): string {
-  if (status === 'PASS') return 'text-emerald-400';
-  if (status === 'WARN') return 'text-amber-400';
-  return 'text-red-400';
+  if (status === 'PASS') return 'text-pass';
+  if (status === 'WARN') return 'text-warn';
+  return 'text-fail';
 }
 
 export default function App() {
@@ -65,30 +65,27 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#000000] text-[#F5F5F7]">
-      <header className="border-b border-white/15">
+    <div className="min-h-screen bg-canvas text-ink">
+      <header className="border-b border-line">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-3">
-            <span className="text-base font-semibold tracking-tight text-white">OBDChemQA</span>
-            <span className="font-mono-tabular text-xs text-zinc-400">OBD-II · Combustion Chemistry QA</span>
-          </div>
-          <nav className="flex items-center gap-6 text-sm text-zinc-300">
-            <a href="#combustion" className="hover:text-white">
+          <span className="text-lg font-bold tracking-tight text-ink">OBDChemQA</span>
+          <nav className="flex items-center gap-6 text-sm font-medium text-muted">
+            <a href="#combustion" className="hover:text-ink">
               Combustión
             </a>
-            <a href="#tramas" className="hover:text-white">
+            <a href="#tramas" className="hover:text-ink">
               Tramas DTC
             </a>
-            <a href="#casos-qa" className="hover:text-white">
-              Casos &amp; Bugs
+            <a href="#casos-qa" className="hover:text-ink">
+              Casos y Bugs
             </a>
-            <a href="#auditorias" className="hover:text-white">
+            <a href="#auditorias" className="hover:text-ink">
               Auditorías
             </a>
             <button
               type="button"
               onClick={handleExportCsv}
-              className="rounded-full bg-[#0071E3] px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-[#0077ED]"
+              className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-canvas transition-colors hover:bg-accent-hover"
             >
               Exportar CSV
             </button>
@@ -98,49 +95,63 @@ export default function App() {
 
       <main>
         <section className="mx-auto max-w-6xl px-6 py-16">
-          <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-            QA de telemetría OBD-II y química de combustión en altura.
+          <h1 className="font-display-editorial max-w-4xl text-5xl text-ink sm:text-7xl">
+            Sin datos OBD-II limpios,{' '}
+            <span className="text-accent">el motor engaña.</span>
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-400">
-            Audita relación estequiométrica Lambda (λ / AFR 14.7:1), eficiencia catalítica pre/post O₂ y códigos
-            DTC (P0420, P0171, U0100) con compensación barométrica para Quito y Bogotá.
+          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted">
+            Simula fallos de combustión en altura y audita códigos DTC en vivo.
           </p>
 
-          <div className="mt-10 grid grid-cols-1 gap-8 border-t border-white/15 pt-8 md:grid-cols-2">
+          <div className="mt-8 grid grid-cols-1 gap-4 border-t border-line pt-6 text-sm text-ink sm:grid-cols-3">
             <div>
-              <span className="block text-sm font-medium text-zinc-300">Condición barométrica de prueba</span>
-              <div className="mt-3 flex gap-3">
+              <strong className="font-semibold">1. Elige altitud:</strong> ajusta presión barométrica de Quito o Bogotá.
+            </div>
+            <div>
+              <strong className="font-semibold">2. Inyecta un fallo:</strong> degrada catalizador, mezcla o bus ECU.
+            </div>
+            <div>
+              <strong className="font-semibold">3. Audita el DTC:</strong> verifica qué regla OBD-II marca FAIL.
+            </div>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-8 border-t border-line pt-8 md:grid-cols-2">
+            <div>
+              <span id="obd-city-label" className="block text-sm font-semibold text-ink">
+                Condición barométrica de prueba
+              </span>
+              <div role="group" aria-labelledby="obd-city-label" className="mt-3 flex gap-3">
                 {(['quito', 'bogota'] as AltitudeCity[]).map((id) => (
                   <button
                     key={id}
                     type="button"
                     onClick={() => setCity(id)}
                     aria-pressed={city === id}
-                    className={`border px-4 py-2 text-sm font-medium transition-colors ${
+                    className={`border px-4 py-2 text-sm font-semibold transition-colors ${
                       city === id
-                        ? 'border-white bg-white text-black'
-                        : 'border-white/20 bg-transparent text-zinc-300 hover:border-white/50'
+                        ? 'border-ink bg-ink text-canvas'
+                        : 'border-line bg-transparent text-ink hover:border-ink'
                     }`}
                   >
                     {ALTITUDE_CITIES[id].name} ({ALTITUDE_CITIES[id].baroKpa} kPa)
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-zinc-500">
-                Altitud: <span className="font-mono-tabular text-zinc-300">{profile.elevationM} m</span> · Presión:{' '}
-                <span className="font-mono-tabular text-zinc-300">{profile.baroKpa} kPa</span>
+              <p className="mt-3 text-sm text-muted">
+                Altitud: <span className="font-mono-tabular font-medium text-ink">{profile.elevationM} m</span>{' '}
+                (Presión: <span className="font-mono-tabular font-medium text-ink">{profile.baroKpa} kPa</span>)
               </p>
             </div>
 
             <div>
-              <label htmlFor="obd-fault-select" className="block text-sm font-medium text-zinc-300">
+              <label htmlFor="obd-fault-select" className="block text-sm font-semibold text-ink">
                 QA Fault Injector (Escenario OBD-II)
               </label>
               <select
                 id="obd-fault-select"
                 value={faultMode}
                 onChange={(e) => setFaultMode(e.target.value as ObdFaultMode)}
-                className="mt-3 w-full border border-white/20 bg-[#0A0A0B] px-3 py-2 text-sm text-white focus:border-[#0071E3] focus:outline-none"
+                className="mt-3 w-full border border-ink bg-canvas px-3 py-2 text-sm font-medium text-ink focus:border-accent focus:outline-none"
               >
                 {(Object.keys(OBD_FAULTS) as ObdFaultMode[]).map((mode) => (
                   <option key={mode} value={mode}>
@@ -148,39 +159,35 @@ export default function App() {
                   </option>
                 ))}
               </select>
-              <p className="mt-2 text-xs text-zinc-400">{OBD_FAULTS[faultMode].description}</p>
+              <p className="mt-3 text-sm text-muted">{OBD_FAULTS[faultMode].description}</p>
             </div>
           </div>
         </section>
 
-        <section className="border-y border-white/15 bg-[#050506]">
-          <div className="mx-auto grid max-w-6xl grid-cols-2 divide-y divide-white/15 px-6 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <section className="border-y border-line bg-surface">
+          <div className="mx-auto grid max-w-6xl grid-cols-2 divide-y divide-line px-6 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
             <div className="py-6 sm:pr-6">
-              <div className="text-xs text-zinc-400">Estado Global QA</div>
+              <div className="text-sm font-medium text-muted">Estado Global QA</div>
               <div
                 data-testid="obd-overall-status"
-                className={`font-mono-tabular mt-1 text-2xl font-semibold ${statusClass(summary.overallStatus)}`}
+                className={`font-mono-tabular mt-1 text-3xl font-bold ${statusClass(summary.overallStatus)}`}
               >
                 {summary.overallStatus}
               </div>
             </div>
             <div className="py-6 sm:px-6">
-              <div className="text-xs text-zinc-400">Confiabilidad ECU</div>
-              <div className="font-mono-tabular mt-1 text-2xl font-semibold text-white">
-                {summary.reliabilityPct}%
-              </div>
+              <div className="text-sm font-medium text-muted">Confiabilidad ECU</div>
+              <div className="font-mono-tabular mt-1 text-3xl font-bold text-ink">{summary.reliabilityPct}%</div>
             </div>
             <div className="py-6 sm:px-6">
-              <div className="text-xs text-zinc-400">Tramas con Fallo</div>
-              <div data-testid="obd-failed-count" className="font-mono-tabular mt-1 text-2xl font-semibold text-white">
+              <div className="text-sm font-medium text-muted">Tramas con Fallo</div>
+              <div data-testid="obd-failed-count" className="font-mono-tabular mt-1 text-3xl font-bold text-ink">
                 {summary.failed} / {summary.total}
               </div>
             </div>
             <div className="py-6 sm:pl-6">
-              <div className="text-xs text-zinc-400">CO₂ Promedio Estimado</div>
-              <div className="font-mono-tabular mt-1 text-2xl font-semibold text-white">
-                {summary.avgCo2Gkm} g/km
-              </div>
+              <div className="text-sm font-medium text-muted">CO₂ Promedio</div>
+              <div className="font-mono-tabular mt-1 text-3xl font-bold text-ink">{summary.avgCo2Gkm} g/km</div>
             </div>
           </div>
         </section>
@@ -188,52 +195,53 @@ export default function App() {
         <section id="combustion" className="mx-auto max-w-6xl px-6 py-14">
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight text-white">
-                Dinámica estequiométrica — {profile.name}
+              <h2 className="text-2xl font-bold tracking-tight text-ink">
+                Dinámica estequiométrica ({profile.name})
               </h2>
-              <p className="mt-1 text-sm text-zinc-400">
-                Comparación de relación Lambda (λ) y voltajes de sensores de oxígeno pre/post catalizador.
+              <p className="mt-1 text-sm text-muted">
+                Si Lambda (λ) cruza la línea roja de 1.12 se dispara P0171; si O₂ post-cat cae a nivel pre-cat se
+                dispara P0420.
               </p>
             </div>
             <button
               type="button"
               onClick={handleSaveAudit}
-              className="border border-white/25 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:border-white"
+              className="border border-ink px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-canvas"
             >
               Guardar auditoría local
             </button>
           </div>
-          <div className="mt-8 border-t border-white/10 pt-6">
+          <div className="mt-6 border-t border-line pt-6">
             <CombustionChart frames={frames} />
           </div>
         </section>
 
-        <section id="tramas" className="border-t border-white/15">
+        <section id="tramas" className="border-t border-line">
           <div className="mx-auto max-w-6xl px-6 py-14">
-            <h2 className="text-2xl font-semibold tracking-tight text-white">Matriz de validación OBD-II y DTC</h2>
-            <p className="mt-1 text-sm text-zinc-400">
-              Reglas activas: OBD-01 (timeout U0100), OBD-02 (rango físico), OBD-03 (mezcla pobre P0171), OBD-04
+            <h2 className="text-2xl font-bold tracking-tight text-ink">Matriz de validación OBD-II y DTC</h2>
+            <p className="mt-1 text-sm text-muted">
+              Reglas activas: OBD-01 (timeout U0100), OBD-02 (rango físico), OBD-03 (mezcla pobre P0171) y OBD-04
               (catalizador P0420).
             </p>
             <div className="mt-6 overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-white/20 text-xs text-zinc-400">
-                    <th className="py-3 pr-4 font-medium">Hora</th>
-                    <th className="py-3 pr-4 font-medium">RPM</th>
-                    <th className="py-3 pr-4 font-medium">λ</th>
-                    <th className="py-3 pr-4 font-medium">AFR</th>
-                    <th className="py-3 pr-4 font-medium">O₂ Pre/Post</th>
-                    <th className="py-3 pr-4 font-medium">STFT</th>
-                    <th className="py-3 pr-4 font-medium">DTC</th>
-                    <th className="py-3 pr-4 font-medium">Estado</th>
-                    <th className="py-3 font-medium">Diagnóstico</th>
+                  <tr className="border-b border-ink text-sm font-semibold text-ink">
+                    <th className="py-3 pr-4">Hora</th>
+                    <th className="py-3 pr-4">RPM</th>
+                    <th className="py-3 pr-4">λ</th>
+                    <th className="py-3 pr-4">AFR</th>
+                    <th className="py-3 pr-4">O₂ Pre/Post</th>
+                    <th className="py-3 pr-4">STFT</th>
+                    <th className="py-3 pr-4">DTC</th>
+                    <th className="py-3 pr-4">Estado</th>
+                    <th className="py-3">Diagnóstico</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/10">
+                <tbody className="divide-y divide-line">
                   {frames.map((f) => (
-                    <tr key={f.timestamp} className="hover:bg-white/[0.02]">
-                      <td className="font-mono-tabular py-2.5 pr-4 text-zinc-300">{f.timestamp}</td>
+                    <tr key={f.timestamp} className="hover:bg-surface">
+                      <td className="font-mono-tabular py-2.5 pr-4 text-ink">{f.timestamp}</td>
                       <td className="font-mono-tabular py-2.5 pr-4">{f.rpm ?? 'NULL'}</td>
                       <td className="font-mono-tabular py-2.5 pr-4">{f.lambda ?? 'NULL'}</td>
                       <td className="font-mono-tabular py-2.5 pr-4">{f.afr ?? 'NULL'}</td>
@@ -243,11 +251,11 @@ export default function App() {
                       <td className="font-mono-tabular py-2.5 pr-4">
                         {f.stftPct !== null ? `${f.stftPct > 0 ? '+' : ''}${f.stftPct}%` : 'NULL'}
                       </td>
-                      <td className="font-mono-tabular py-2.5 pr-4 text-zinc-200">{f.dtc}</td>
-                      <td className={`font-mono-tabular py-2.5 pr-4 font-semibold ${statusClass(f.status)}`}>
+                      <td className="font-mono-tabular py-2.5 pr-4 font-semibold text-ink">{f.dtc}</td>
+                      <td className={`font-mono-tabular py-2.5 pr-4 font-bold ${statusClass(f.status)}`}>
                         {f.status}
                       </td>
-                      <td className="py-2.5 text-zinc-400">{f.diagnostic}</td>
+                      <td className="py-2.5 text-muted">{f.diagnostic}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -256,70 +264,67 @@ export default function App() {
           </div>
         </section>
 
-        <section id="casos-qa" className="border-t border-white/15 bg-[#050506]">
+        <section id="casos-qa" className="border-t border-line bg-surface">
           <div className="mx-auto max-w-6xl px-6 py-14">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-semibold tracking-tight text-white">
-                  Suite de QA Manual &amp; Reportes de Bugs
-                </h2>
-                <p className="mt-1 text-sm text-zinc-400">
-                  Casos diseñados con partición de equivalencia, valores límite y reglas OBD-II. Haz clic en
-                  “Ejecutar” para validar el escenario en vivo.
+                <h2 className="text-2xl font-bold tracking-tight text-ink">Suite de QA Manual y Reportes de Bugs</h2>
+                <p className="mt-1 text-sm text-muted">
+                  Haz clic en “Ejecutar” en cualquier caso para comprobar el resultado esperado en vivo.
                 </p>
               </div>
-              <span className="font-mono-tabular text-xs text-zinc-400">
-                Vitest (5 unit) · Playwright (3 E2E) · GitHub Actions CI
+              <span className="font-mono-tabular text-sm font-medium text-muted">
+                Vitest (5 unit), Playwright (3 E2E), GitHub Actions CI
               </span>
             </div>
 
             <div className="mt-6 overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-white/20 text-xs text-zinc-400">
-                    <th className="py-2.5 pr-4 font-medium">Caso</th>
-                    <th className="py-2.5 pr-4 font-medium">Técnica QA</th>
-                    <th className="py-2.5 pr-4 font-medium">Escenario OBD-II</th>
-                    <th className="py-2.5 pr-4 font-medium">Resultado Esperado</th>
-                    <th className="py-2.5 font-medium">Acción</th>
+                  <tr className="border-b border-ink text-sm font-semibold text-ink">
+                    <th className="py-2.5 pr-4">Caso</th>
+                    <th className="py-2.5 pr-4">Técnica QA</th>
+                    <th className="py-2.5 pr-4">Escenario OBD-II</th>
+                    <th className="py-2.5 pr-4">Resultado Esperado</th>
+                    <th className="py-2.5">Acción</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/10">
+                <tbody className="divide-y divide-line">
                   {[
                     {
                       id: 'TC-01',
                       tech: 'Partición válida',
                       cityId: 'quito' as AltitudeCity,
                       fault: 'nominal' as ObdFaultMode,
-                      expected: 'Estado PASS · 0/12 fallos · DTC NONE',
+                      expected: 'Estado PASS, 0/12 fallos, DTC NONE',
                     },
                     {
                       id: 'TC-02',
                       tech: 'Regla química O₂',
                       cityId: 'quito' as AltitudeCity,
                       fault: 'cat_degradation' as ObdFaultMode,
-                      expected: 'Regla OBD-04 · DTC P0420 · Estado FAIL',
+                      expected: 'Regla OBD-04, DTC P0420, estado FAIL',
                     },
                     {
                       id: 'TC-03',
                       tech: 'Valor límite (λ)',
                       cityId: 'bogota' as AltitudeCity,
                       fault: 'lean_mixture' as ObdFaultMode,
-                      expected: 'Regla OBD-03 · λ > 1.12 / STFT > 18% · P0171',
+                      expected: 'Regla OBD-03, λ > 1.12, DTC P0171',
                     },
                     {
                       id: 'TC-04',
                       tech: 'Valor nulo (ECU)',
                       cityId: 'quito' as AltitudeCity,
                       fault: 'obd_timeout' as ObdFaultMode,
-                      expected: 'Regla OBD-01 · DTC U0100 · Tramas NULL',
+                      expected: 'Regla OBD-01, DTC U0100, tramas NULL',
                     },
                   ].map((tc) => (
                     <tr key={tc.id}>
-                      <td className="font-mono-tabular py-2.5 pr-4 text-white">{tc.id}</td>
-                      <td className="py-2.5 pr-4 text-zinc-300">{tc.tech}</td>
-                      <td className="py-2.5 pr-4 text-zinc-400">{OBD_FAULTS[tc.fault].label}</td>
-                      <td className="font-mono-tabular py-2.5 pr-4 text-xs text-zinc-300">{tc.expected}</td>
+                      <td className="font-mono-tabular py-2.5 pr-4 font-semibold text-ink">{tc.id}</td>
+                      <td className="py-2.5 pr-4 text-ink">{tc.tech}</td>
+                      <td className="py-2.5 pr-4 text-muted">{OBD_FAULTS[tc.fault].label}</td>
+                      <td className="font-mono-tabular py-2.5 pr-4 text-sm text-ink">{tc.expected}</td>
                       <td className="py-2.5">
                         <button
                           type="button"
@@ -327,7 +332,7 @@ export default function App() {
                             setCity(tc.cityId);
                             setFaultMode(tc.fault);
                           }}
-                          className="border border-white/25 px-3 py-1 text-xs font-medium text-white hover:border-white"
+                          className="border border-ink px-3 py-1 text-sm font-semibold text-ink hover:bg-ink hover:text-canvas"
                         >
                           Ejecutar
                         </button>
@@ -338,23 +343,23 @@ export default function App() {
               </table>
             </div>
 
-            <div className="mt-10 border-t border-white/15 pt-8">
-              <h3 className="text-base font-semibold text-white">Bug Report Documentado (Ejemplo Estándar)</h3>
-              <div className="mt-3 grid grid-cols-1 gap-4 text-sm text-zinc-400 md:grid-cols-3">
+            <div className="mt-10 border-t border-line pt-8">
+              <h3 className="text-lg font-bold text-ink">Bug Report Documentado (Formato Estándar)</h3>
+              <div className="mt-4 grid grid-cols-1 gap-6 text-sm text-muted md:grid-cols-3">
                 <div>
-                  <span className="font-mono-tabular text-xs text-red-400">BUG-OBD-002 · Severidad Alta</span>
-                  <p className="mt-1 text-zinc-200">
+                  <span className="font-mono-tabular font-semibold text-fail">BUG-OBD-002 (Severidad Alta)</span>
+                  <p className="mt-1 text-ink">
                     Sensor O₂ post-catalizador replica oscilación pre-catalizador sin alerta preventiva.
                   </p>
                 </div>
                 <div>
-                  <span className="text-xs text-zinc-500">Pasos para reproducir</span>
+                  <span className="font-semibold text-ink">Pasos para reproducir</span>
                   <p className="mt-1">
                     1. Seleccionar Quito (72.1 kPa). 2. Activar “Degradación de catalizador”. 3. Revisar desde 09:20.
                   </p>
                 </div>
                 <div>
-                  <span className="text-xs text-zinc-500">Esperado vs. Actual</span>
+                  <span className="font-semibold text-ink">Esperado vs. Actual</span>
                   <p className="mt-1">
                     Esperado: O₂ post estable ~0.68V. Actual: cae a 0.26V y dispara DTC P0420 / regla OBD-04 (FAIL).
                   </p>
@@ -364,35 +369,35 @@ export default function App() {
           </div>
         </section>
 
-        <section id="auditorias" className="border-t border-white/15">
+        <section id="auditorias" className="border-t border-line">
           <div className="mx-auto max-w-6xl px-6 py-14">
-            <h2 className="text-2xl font-semibold tracking-tight text-white">Historial de auditorías (localStorage)</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-ink">Historial de auditorías (localStorage)</h2>
             {audits.length === 0 ? (
-              <p className="mt-3 text-sm text-zinc-500">
+              <p className="mt-3 text-sm text-muted">
                 Sin auditorías guardadas. Usa “Guardar auditoría local” para registrar esta corrida.
               </p>
             ) : (
               <div className="mt-6 overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-white/20 text-xs text-zinc-400">
-                      <th className="py-2.5 pr-4 font-medium">ID</th>
-                      <th className="py-2.5 pr-4 font-medium">Hora</th>
-                      <th className="py-2.5 pr-4 font-medium">Ciudad</th>
-                      <th className="py-2.5 pr-4 font-medium">Escenario</th>
-                      <th className="py-2.5 pr-4 font-medium">Confiabilidad</th>
-                      <th className="py-2.5 font-medium">Estado</th>
+                    <tr className="border-b border-ink text-sm font-semibold text-ink">
+                      <th className="py-2.5 pr-4">ID</th>
+                      <th className="py-2.5 pr-4">Hora</th>
+                      <th className="py-2.5 pr-4">Ciudad</th>
+                      <th className="py-2.5 pr-4">Escenario</th>
+                      <th className="py-2.5 pr-4">Confiabilidad</th>
+                      <th className="py-2.5">Estado</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/10">
+                  <tbody className="divide-y divide-line">
                     {audits.map((a) => (
                       <tr key={a.id} data-testid="audit-row">
-                        <td className="font-mono-tabular py-2.5 pr-4 text-zinc-300">{a.id}</td>
-                        <td className="font-mono-tabular py-2.5 pr-4 text-zinc-400">{a.createdAt}</td>
+                        <td className="font-mono-tabular py-2.5 pr-4 font-semibold text-ink">{a.id}</td>
+                        <td className="font-mono-tabular py-2.5 pr-4 text-muted">{a.createdAt}</td>
                         <td className="py-2.5 pr-4">{ALTITUDE_CITIES[a.city].name}</td>
-                        <td className="py-2.5 pr-4 text-zinc-300">{OBD_FAULTS[a.faultMode].label}</td>
+                        <td className="py-2.5 pr-4 text-muted">{OBD_FAULTS[a.faultMode].label}</td>
                         <td className="font-mono-tabular py-2.5 pr-4">{a.reliabilityPct}%</td>
-                        <td className={`font-mono-tabular py-2.5 font-semibold ${statusClass(a.overallStatus)}`}>
+                        <td className={`font-mono-tabular py-2.5 font-bold ${statusClass(a.overallStatus)}`}>
                           {a.overallStatus}
                         </td>
                       </tr>
