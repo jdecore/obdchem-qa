@@ -10,7 +10,7 @@ test.describe('OBDChemQA E2E Suite', () => {
 
   test('injects catalyst degradation and detects DTC P0420', async ({ page }) => {
     await page.goto('/');
-    await page.getByLabel(/QA Fault Injector/i).selectOption('cat_degradation');
+    await page.getByRole('button', { name: /Degradación de catalizador/i }).click();
     await expect(page.getByTestId('obd-overall-status')).toHaveText('FAIL');
     await expect(page.getByRole('cell', { name: 'P0420' }).first()).toBeVisible();
   });

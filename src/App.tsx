@@ -168,6 +168,13 @@ export default function App() {
               MotorQA simula fallos reales de combustión y comprueba que cada código DTC (P0420, P0171, U0100) se
               dispare con precisión.
             </p>
+            <img
+              src="/hero-motor.webp"
+              alt="Módulo OBD-II conectado a un convertidor catalítico con sensor de oxígeno"
+              width="960"
+              height="540"
+              className="mx-auto mt-10 w-full max-w-3xl"
+            />
           </div>
         </section>
 
@@ -208,24 +215,29 @@ export default function App() {
               </div>
 
               <div>
-                <label htmlFor="obd-fault-select" className="block text-base font-semibold text-ink">
-                  QA Fault Injector
-                </label>
-                <select
-                  id="obd-fault-select"
-                  value={faultMode}
-                  onChange={(e) => {
-                    setFaultMode(e.target.value as ObdFaultMode);
-                    setSelectedBug(null);
-                  }}
-                  className="mt-3 w-full border border-line-light bg-gutter px-4 py-3 text-base font-medium text-ink focus:border-brand focus:outline-none"
-                >
+                <span id="obd-fault-group-label" className="block text-base font-semibold text-ink">
+                  QA Fault Injector (un clic para inyectar falla)
+                </span>
+                <div role="group" aria-labelledby="obd-fault-group-label" className="mt-3 flex flex-wrap gap-2.5">
                   {(Object.keys(OBD_FAULTS) as ObdFaultMode[]).map((mode) => (
-                    <option key={mode} value={mode}>
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => {
+                        setFaultMode(mode);
+                        setSelectedBug(null);
+                      }}
+                      aria-pressed={faultMode === mode}
+                      className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                        faultMode === mode
+                          ? 'bg-brand text-gutter'
+                          : 'border border-line-light bg-gutter text-ink hover:border-ink'
+                      }`}
+                    >
                       {OBD_FAULTS[mode].label}
-                    </option>
+                    </button>
                   ))}
-                </select>
+                </div>
                 <p className="mt-3 text-base text-ink-muted">{OBD_FAULTS[faultMode].description}</p>
               </div>
             </div>
