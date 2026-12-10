@@ -6,8 +6,10 @@ import {
   exportObdCsv,
   generateObdSeries,
   summarizeObd,
+  validateObdFrame,
   type AltitudeCity,
   type ObdFaultMode,
+  type ObdFrame,
   type QAStatus,
   type SavedObdAudit,
 } from './lib/obd';
@@ -29,14 +31,55 @@ function statusClass(status: QAStatus): string {
   return 'text-fail';
 }
 
+function formatObdBugMarkdown(f: ObdFrame, cityName: string, faultLabel: string): string {
+  return [
+    `### [BUG-MOTOR-${f.dtc}] ${f.diagnostic}`,
+    `- **Severidad:** Alta | **Prioridad:** Alta`,
+    `- **Entorno:** MotorQA · ${cityName} · Escenario: ${faultLabel}`,
+    `- **Pasos para reproducir:**`,
+    `  1. Seleccionar condición barométrica ${cityName}.`,
+    `  2. Activar "${faultLabel}" en el QA Fault Injector.`,
+    `  3. Revisar trama OBD-II de las ${f.timestamp}.`,
+    `- **Esperado:** Combustión estequiométrica estable (λ ≈ 1.00) y DTC \`NONE\`.`,
+    `- **Actual:** Regla \`${f.ruleId}\` disparó \`${f.status}\` con código \`${f.dtc}\`.`,
+    `- **Payload JSON:**`,
+    '```json',
+    JSON.stringify(f, null, 2),
+    '```',
+  ].join('\n');
+}
+
 export default function App() {
   const [city, setCity] = useState<AltitudeCity>('quito');
   const [faultMode, setFaultMode] = useState<ObdFaultMode>('nominal');
   const [audits, setAudits] = useState<SavedObdAudit[]>(() => loadAudits());
+  const [selectedBug, setSelectedBug] = useState<ObdFrame | null>(null);
+  const [copiedBug, setCopiedBug] = useState(false);
+
+  // Interactive Boundary Value Analysis (BVA) Sandbox state
+  const [bvaRpm, setBvaRpm] = useState<number>(2400);
+  const [bvaLambda, setBvaLambda] = useState<number>(1.13);
+  const [bvaO2Post, setBvaO2Post] = useState<number>(0.68);
+  const [bvaStft, setBvaStft] = useState<number>(19.5);
 
   const frames = useMemo(() => generateObdSeries(city, faultMode), [city, faultMode]);
   const summary = useMemo(() => summarizeObd(frames), [frames]);
   const profile = ALTITUDE_CITIES[city];
+
+  const bvaResult = useMemo(
+    () =>
+      validateObdFrame({
+        timestamp: 'BVA',
+        rpm: bvaRpm,
+        lambda: bvaLambda,
+        afr: Number((bvaLambda * 14.7).toFixed(2)),
+        o2PreV: 0.25,
+        o2PostV: bvaO2Post,
+        stftPct: bvaStft,
+        co2Gkm: 162,
+      }),
+    [bvaRpm, bvaLambda, bvaO2Post, bvaStft]
+  );
 
   function handleSaveAudit() {
     const entry: SavedObdAudit = {
@@ -64,6 +107,15 @@ export default function App() {
     URL.revokeObjectURL(url);
   }
 
+  function handleCopyBug() {
+    if (!selectedBug) return;
+    navigator.clipboard.writeText(
+      formatObdBugMarkdown(selectedBug, profile.name, OBD_FAULTS[faultMode].label)
+    );
+    setCopiedBug(true);
+    setTimeout(() => setCopiedBug(false), 2000);
+  }
+
   return (
     <div className="min-h-screen bg-gutter text-ink">
       <header className="sticky top-0 z-10 bg-gutter/95 backdrop-blur-sm">
@@ -76,8 +128,8 @@ export default function App() {
             <a href="#simulador" className="hover:text-ink">
               Simulador
             </a>
-            <a href="#combustion" className="hover:text-ink">
-              Combustión
+            <a href="#bva" className="hover:text-ink">
+              Valores Límite
             </a>
             <a href="#casos-qa" className="hover:text-ink">
               Casos QA
@@ -100,7 +152,7 @@ export default function App() {
           </p>
         </section>
 
-        {/* ACTO 2: EL PROBLEMA Y QUÉ SOLUCIONA (STORYTELLING CENTRADO) */}
+        {/* ACTO 2: EL PROBLEMA Y QUÉ SOLUCIONA */}
         <section className="bg-gutter px-6 py-20 text-center sm:py-24">
           <div className="mx-auto max-w-3xl">
             <h2 className="font-heavy-native text-4xl text-ink sm:text-5xl">
@@ -119,7 +171,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* 2-COLUMN APPLE PROMO GRID: LIGHT CONTROLS + DARK LIVE QA STATUS */}
+        {/* ACTO 3: SIMULADOR + VEREDICTO ECU EN VIVO */}
         <section id="simulador" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <div className="bg-tile-light px-8 py-14 sm:px-12">
             <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Configura el ensayo.</h2>
@@ -162,7 +214,10 @@ export default function App() {
                 <select
                   id="obd-fault-select"
                   value={faultMode}
-                  onChange={(e) => setFaultMode(e.target.value as ObdFaultMode)}
+                  onChange={(e) => {
+                    setFaultMode(e.target.value as ObdFaultMode);
+                    setSelectedBug(null);
+                  }}
                   className="mt-3 w-full border border-line-light bg-gutter px-4 py-3 text-base font-medium text-ink focus:border-brand focus:outline-none"
                 >
                   {(Object.keys(OBD_FAULTS) as ObdFaultMode[]).map((mode) => (
@@ -231,7 +286,82 @@ export default function App() {
           </div>
         </section>
 
-        {/* FULL-WIDTH CHART PANEL */}
+        {/* SANDBOX DE VALORES LÍMITE (BVA) */}
+        <section id="bva" className="bg-tile-light px-8 py-14 sm:px-12">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+              Sandbox de Valores Límite (BVA)
+            </h2>
+            <p className="mt-2 text-lg text-ink-muted">
+              Prueba bordes exactos de combustión (ej. λ 1.12 vs 1.13, RPM -1 vs 800, O₂ post 0.27V) y valida el DTC al
+              instante.
+            </p>
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-4">
+              <div>
+                <label htmlFor="bva-rpm" className="block text-base font-semibold text-ink">
+                  RPM
+                </label>
+                <input
+                  id="bva-rpm"
+                  type="number"
+                  value={bvaRpm}
+                  onChange={(e) => setBvaRpm(Number(e.target.value))}
+                  className="font-mono-tabular mt-2 w-full border border-line-light bg-gutter px-4 py-2.5 text-base text-ink"
+                />
+              </div>
+              <div>
+                <label htmlFor="bva-lambda" className="block text-base font-semibold text-ink">
+                  Lambda (λ)
+                </label>
+                <input
+                  id="bva-lambda"
+                  type="number"
+                  step="0.01"
+                  value={bvaLambda}
+                  onChange={(e) => setBvaLambda(Number(e.target.value))}
+                  className="font-mono-tabular mt-2 w-full border border-line-light bg-gutter px-4 py-2.5 text-base text-ink"
+                />
+              </div>
+              <div>
+                <label htmlFor="bva-o2" className="block text-base font-semibold text-ink">
+                  O₂ Post-Cat (V)
+                </label>
+                <input
+                  id="bva-o2"
+                  type="number"
+                  step="0.05"
+                  value={bvaO2Post}
+                  onChange={(e) => setBvaO2Post(Number(e.target.value))}
+                  className="font-mono-tabular mt-2 w-full border border-line-light bg-gutter px-4 py-2.5 text-base text-ink"
+                />
+              </div>
+              <div>
+                <label htmlFor="bva-stft" className="block text-base font-semibold text-ink">
+                  STFT (%)
+                </label>
+                <input
+                  id="bva-stft"
+                  type="number"
+                  step="0.5"
+                  value={bvaStft}
+                  onChange={(e) => setBvaStft(Number(e.target.value))}
+                  className="font-mono-tabular mt-2 w-full border border-line-light bg-gutter px-4 py-2.5 text-base text-ink"
+                />
+              </div>
+            </div>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-line-light pt-6">
+              <div className="text-lg text-ink">
+                Resultado:{' '}
+                <strong className={`font-mono-tabular ${statusClass(bvaResult.status)}`}>
+                  {bvaResult.status} · DTC {bvaResult.dtc} ({bvaResult.ruleId})
+                </strong>{' '}
+                — {bvaResult.diagnostic}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* GRÁFICA */}
         <section id="combustion" className="bg-tile-light px-8 py-14 sm:px-12">
           <div className="mx-auto max-w-6xl">
             <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
@@ -247,12 +377,13 @@ export default function App() {
           </div>
         </section>
 
-        {/* FULL-WIDTH VALIDATION TABLE PANEL */}
+        {/* MATRIZ + GENERADOR DE BUG REPORTS */}
         <section className="bg-tile-light px-8 py-14 sm:px-12">
           <div className="mx-auto max-w-6xl">
             <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Matriz de tramas OBD-II y DTC</h2>
             <p className="mt-2 text-lg text-ink-muted">
-              Cada trama valida RPM, relación aire-combustible, sensores O₂ y código de falla.
+              En cualquier trama marcada como FAIL puedes pulsar “Reportar Bug” para generar el ticket en formato
+              Jira/Markdown.
             </p>
             <div className="mt-8 overflow-x-auto">
               <table className="w-full border-collapse text-left text-base">
@@ -264,7 +395,8 @@ export default function App() {
                     <th className="py-3 pr-4">O₂ Pre/Post</th>
                     <th className="py-3 pr-4">DTC</th>
                     <th className="py-3 pr-4">Estado</th>
-                    <th className="py-3">Diagnóstico</th>
+                    <th className="py-3 pr-4">Diagnóstico</th>
+                    <th className="py-3">Bug</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-light">
@@ -280,20 +412,60 @@ export default function App() {
                       <td className={`font-mono-tabular py-3 pr-4 font-bold ${statusClass(f.status)}`}>
                         {f.status}
                       </td>
-                      <td className="py-3 text-ink-muted">{f.diagnostic}</td>
+                      <td className="py-3 pr-4 text-ink-muted">{f.diagnostic}</td>
+                      <td className="py-3">
+                        {f.status !== 'PASS' && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBug(f)}
+                            className="shrink-0 rounded-full border border-fail px-3 py-1 text-sm font-semibold text-fail hover:bg-fail hover:text-gutter"
+                          >
+                            Reportar Bug
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+
+            {selectedBug && (
+              <div className="mt-8 bg-tile-dark p-8 text-ink-light">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <h3 className="text-2xl font-bold text-ink-light">
+                    Bug Report Generado (BUG-MOTOR-{selectedBug.dtc})
+                  </h3>
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={handleCopyBug}
+                      className="rounded-full bg-brand px-5 py-2 text-base font-semibold text-gutter hover:bg-brand-hover"
+                    >
+                      {copiedBug ? 'Copiado' : 'Copiar Markdown / Jira'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedBug(null)}
+                      className="rounded-full border border-ink-light px-4 py-2 text-base text-ink-light"
+                    >
+                      Cerrar
+                    </button>
+                  </div>
+                </div>
+                <pre className="font-mono-tabular mt-6 overflow-x-auto border-t border-line-dark pt-6 text-sm text-ink-light-muted">
+                  {formatObdBugMarkdown(selectedBug, profile.name, OBD_FAULTS[faultMode].label)}
+                </pre>
+              </div>
+            )}
           </div>
         </section>
 
-        {/* 2-COLUMN QA SUITE (DARK) + AUDIT HISTORY (LIGHT) */}
+        {/* ACTO 4: CASOS QA (DARK) + HISTORIAL Y EXPORTAR CSV (LIGHT) */}
         <section id="casos-qa" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <div className="bg-tile-dark px-8 py-14 text-ink-light sm:px-12">
             <h2 className="text-3xl font-bold tracking-tight text-ink-light sm:text-4xl">
-              Casos de QA Manual y DTC.
+              Casos de QA Manual (TC-01 a TC-05).
             </h2>
             <p className="mt-3 text-lg text-ink-light-muted">
               Ejecuta un caso de prueba y comprueba el veredicto en tiempo real.
@@ -328,9 +500,16 @@ export default function App() {
                   fault: 'obd_timeout' as ObdFaultMode,
                   expected: 'FAIL con DTC U0100',
                 },
+                {
+                  id: 'TC-05',
+                  title: 'Valor físicamente imposible (RPM < 0)',
+                  cityId: 'quito' as AltitudeCity,
+                  fault: 'sensor_impossible' as ObdFaultMode,
+                  expected: 'FAIL con ERR-PHY (OBD-02)',
+                },
               ].map((tc) => (
-                <div key={tc.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
-                  <div>
+                <div key={tc.id} className="flex items-center justify-between gap-4 py-4">
+                  <div className="min-w-0">
                     <div className="text-base font-semibold text-ink-light">
                       <span className="font-mono-tabular mr-2 text-brand-bright">{tc.id}</span>
                       {tc.title}
@@ -343,7 +522,7 @@ export default function App() {
                       setCity(tc.cityId);
                       setFaultMode(tc.fault);
                     }}
-                    className="rounded-full border border-ink-light px-4 py-1.5 text-base font-medium text-ink-light hover:bg-ink-light hover:text-tile-dark"
+                    className="shrink-0 rounded-full border border-ink-light px-4 py-1.5 text-base font-medium text-ink-light hover:bg-ink-light hover:text-tile-dark"
                   >
                     Ejecutar
                   </button>
@@ -352,38 +531,42 @@ export default function App() {
             </div>
           </div>
 
-          <div id="auditorias" className="bg-tile-light px-8 py-14 sm:px-12">
-            <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Historial de auditorías.</h2>
-            <p className="mt-3 text-lg text-ink-muted">
-              Guardado localmente en el navegador (localStorage) para trazabilidad sin backend.
-            </p>
-            {audits.length === 0 ? (
-              <p className="mt-8 text-lg text-ink-muted">
-                Sin auditorías guardadas. Pulsa “Guardar auditoría local” en el panel negro.
+          <div id="auditorias" className="flex flex-col justify-between bg-tile-light px-8 py-14 sm:px-12">
+            <div>
+              <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Historial de auditorías.</h2>
+              <p className="mt-3 text-lg text-ink-muted">
+                Guardado localmente en el navegador (localStorage) para trazabilidad sin backend.
               </p>
-            ) : (
-              <div className="mt-8 divide-y divide-line-light">
-                {audits.map((a) => (
-                  <div
-                    key={a.id}
-                    data-testid="audit-row"
-                    className="flex flex-wrap items-center justify-between gap-4 py-4"
-                  >
-                    <div>
-                      <div className="font-mono-tabular text-base font-semibold text-ink">
-                        {a.id} ({a.createdAt})
+              {audits.length === 0 ? (
+                <p className="mt-8 text-lg text-ink-muted">
+                  Sin auditorías guardadas. Pulsa “Guardar auditoría local” en el panel negro.
+                </p>
+              ) : (
+                <div className="mt-8 divide-y divide-line-light">
+                  {audits.map((a) => (
+                    <div
+                      key={a.id}
+                      data-testid="audit-row"
+                      className="flex items-center justify-between gap-4 py-4"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-mono-tabular text-base font-semibold text-ink">
+                          {a.id} ({a.createdAt})
+                        </div>
+                        <div className="mt-1 text-base text-ink-muted">
+                          {ALTITUDE_CITIES[a.city].name}: {OBD_FAULTS[a.faultMode].label}
+                        </div>
                       </div>
-                      <div className="mt-1 text-base text-ink-muted">
-                        {ALTITUDE_CITIES[a.city].name}: {OBD_FAULTS[a.faultMode].label}
+                      <div
+                        className={`font-mono-tabular shrink-0 text-xl font-bold ${statusClass(a.overallStatus)}`}
+                      >
+                        {a.overallStatus} ({a.reliabilityPct}%)
                       </div>
                     </div>
-                    <div className={`font-mono-tabular text-xl font-bold ${statusClass(a.overallStatus)}`}>
-                      {a.overallStatus} ({a.reliabilityPct}%)
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
             <div className="mt-10 border-t border-line-light pt-8">
               <button
                 type="button"
@@ -395,6 +578,36 @@ export default function App() {
             </div>
           </div>
         </section>
+
+        {/* FOOTER DE EVIDENCIA QA & CI */}
+        <footer className="bg-tile-dark px-8 py-10 text-ink-light sm:px-12">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6">
+            <div>
+              <div className="text-lg font-bold text-ink-light">Evidencia de Ingeniería QA y CI</div>
+              <p className="mt-1 text-base text-ink-light-muted">
+                5 pruebas unitarias (Vitest), 3 pruebas E2E (Playwright) y plan de QA manual en GitHub Actions.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-4 text-base font-medium">
+              <a
+                href="https://github.com/jdecore/obdchem-qa"
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full border border-ink-light px-5 py-2 text-ink-light hover:bg-ink-light hover:text-tile-dark"
+              >
+                Repositorio GitHub
+              </a>
+              <a
+                href="https://github.com/jdecore/obdchem-qa/actions"
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full bg-brand px-5 py-2 text-gutter hover:bg-brand-hover"
+              >
+                Ver GitHub Actions CI
+              </a>
+            </div>
+          </div>
+        </footer>
       </main>
     </div>
   );
