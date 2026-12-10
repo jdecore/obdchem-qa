@@ -90,28 +90,33 @@ export default function App() {
       </header>
 
       <main className="space-y-3 px-3 pb-3">
-        {/* HERO FULL-WIDTH PANEL */}
-        <section className="bg-tile-light px-6 py-16 text-center sm:py-24">
-          <h1 className="font-heavy-native mx-auto max-w-4xl text-5xl text-ink sm:text-7xl">
+        {/* ACTO 1: HERO PURO DE UN SOLO PRODUCTO (SIN BOTONES) */}
+        <section className="bg-tile-light px-6 py-20 text-center sm:py-28">
+          <div className="text-xl font-semibold text-ink">MotorQA</div>
+          <h1 className="font-heavy-native mx-auto mt-3 max-w-4xl text-5xl text-ink sm:text-7xl">
             Sin datos OBD-II limpios, el motor engaña.
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-xl text-ink-muted sm:text-2xl">
-            Audita química de combustión en altura (Quito y Bogotá) y valida códigos DTC en tiempo real.
+          <p className="mx-auto mt-6 max-w-2xl text-xl text-ink-muted sm:text-2xl">
+            Validación QA de telemetría OBD-II y química de combustión en altura.
           </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <a
-              href="#simulador"
-              className="rounded-full bg-brand px-6 py-3 text-base font-semibold text-gutter transition-colors hover:bg-brand-hover"
-            >
-              Probar simulador OBD-II
-            </a>
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="rounded-full border-2 border-brand px-6 py-3 text-base font-semibold text-brand transition-colors hover:bg-brand hover:text-gutter"
-            >
-              Exportar CSV
-            </button>
+        </section>
+
+        {/* ACTO 2: EL PROBLEMA Y QUÉ SOLUCIONA (STORYTELLING CENTRADO) */}
+        <section className="bg-gutter px-6 py-20 text-center sm:py-24">
+          <div className="mx-auto max-w-3xl">
+            <h2 className="font-heavy-native text-4xl text-ink sm:text-5xl">
+              La altura cambia la química del motor.
+            </h2>
+            <p className="mt-6 text-xl leading-relaxed text-ink-muted">
+              En ciudades como Quito (2,850 m) y Bogotá (2,640 m), la menor presión barométrica altera la mezcla
+              aire-combustible y el rendimiento del catalizador.{' '}
+              <strong className="font-semibold text-ink">
+                Si la telemetría OBD-II no valida Lambda, sensores O₂ y timeouts de ECU, las alertas preventivas
+                fallan.
+              </strong>{' '}
+              MotorQA simula fallos reales de combustión y comprueba que cada código DTC (P0420, P0171, U0100) se
+              dispare con precisión.
+            </p>
           </div>
         </section>
 
@@ -380,6 +385,15 @@ export default function App() {
                 ))}
               </div>
             )}
+            <div className="mt-10 border-t border-line-light pt-8">
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="rounded-full bg-brand px-6 py-3 text-base font-semibold text-gutter transition-colors hover:bg-brand-hover"
+              >
+                Exportar reporte CSV
+              </button>
+            </div>
           </div>
         </section>
       </main>
