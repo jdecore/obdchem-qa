@@ -121,5 +121,12 @@ export function CombustionChart({ frames }: CombustionChartProps) {
     };
   }, [frames]);
 
-  return <div ref={containerRef} className="h-[340px] w-full" aria-label="Gráfica Lambda y sensores O2" />;
+  return (
+    <div
+      ref={containerRef}
+      role="img"
+      className="h-[340px] w-full"
+      aria-label="Gráfica Lambda y sensores O2"
+    />
+  );
 }
