@@ -54,6 +54,7 @@ export default function App() {
   const [faultMode, setFaultMode] = useState<ObdFaultMode>('nominal');
   const [audits, setAudits] = useState<SavedObdAudit[]>(() => loadAudits());
   const [selectedBug, setSelectedBug] = useState<ObdFrame | null>(null);
+  const [showMcpModal, setShowMcpModal] = useState(false);
   const [copiedBug, setCopiedBug] = useState(false);
   const [viewMode, setViewMode] = useState<'human' | 'agent'>('human');
   const [copiedAgent, setCopiedAgent] = useState(false);
@@ -707,6 +708,13 @@ export default function App() {
               >
                 Repositorio GitHub
               </a>
+              <button
+                type="button"
+                onClick={() => setShowMcpModal(true)}
+                className="rounded-full border border-ink-light px-5 py-2 text-ink-light hover:bg-ink-light hover:text-tile-dark"
+              >
+                Conectar MCP
+              </button>
               <a
                 href="https://github.com/jdecore/obdchem-qa/actions"
                 target="_blank"
@@ -735,6 +743,62 @@ export default function App() {
           AGENT
         </button>
       </div>
+      {showMcpModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setShowMcpModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg border border-line-light bg-gutter p-6 text-ink shadow-xl"
+          >
+            <div className="flex items-center justify-between border-b border-line-light pb-3">
+              <h2 className="text-xl font-bold">MotorQA MCP Server (/api/mcp)</h2>
+              <button
+                type="button"
+                onClick={() => setShowMcpModal(false)}
+                className="text-lg font-bold text-ink-muted hover:text-ink"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="mt-3 text-base text-ink-muted">
+              Expone <code className="font-mono-tabular font-bold text-ink">validar_trama_obd</code> en{' '}
+              <code className="font-mono-tabular text-ink">https://obdchem-qa.vercel.app/api/mcp</code> para Claude,
+              ChatGPT y Antigravity.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <a
+                href="https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MotorQA%20OBD-II&connectorUrl=https%3A%2F%2Fobdchem-qa.vercel.app%2Fapi%2Fmcp"
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-gutter hover:bg-brand-hover"
+              >
+                Abrir en Claude →
+              </a>
+              <a
+                href="https://chatgpt.com/plugins"
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-gutter"
+              >
+                Abrir ChatGPT →
+              </a>
+            </div>
+            <pre className="font-mono-tabular mt-4 overflow-x-auto bg-tile-dark p-4 text-sm text-ink-light">
+{`{
+  "mcpServers": {
+    "motorqa": {
+      "url": "https://obdchem-qa.vercel.app/api/mcp"
+    }
+  }
+}`}
+            </pre>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
